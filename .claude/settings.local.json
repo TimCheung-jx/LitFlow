@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm --version)",
+      "Bash(npm install *)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm --filter @litflow/shared test)",
+      "Bash(node -e ' *)",
+      "Bash(npx prisma *)",
+      "Bash(pnpm exec *)",
+      "Bash(pnpm --filter @litflow/api exec prisma generate --schema=../../prisma/schema.prisma)",
+      "Bash(/Users/tim/LITFLOW/node_modules/.pnpm/node_modules/.bin/prisma generate *)",
+      "Bash(pnpm add *)",
+      "Bash(node /private/tmp/claude-501/-Users-tim-LITFLOW/2135fdf0-fa31-4a00-bad6-06bd9e2a7894/scratchpad/dry-run-seed.js)",
+      "Bash(node scripts/gen-fixtures.mjs)",
+      "Bash(pnpm --filter @litflow/shared build)",
+      "Bash(pkill -f \"vite\")",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(echo \"exit=$?\")",
+      "Read(//tmp/**)",
+      "Bash(echo \"build exit=$?\")",
+      "Bash(echo \"api typecheck exit=$?\")",
+      "Bash(echo \"typecheck exit=$?\")",
+      "Bash(pnpm --filter @litflow/api test)",
+      "Bash(echo \"typecheck\\(incl tests\\) exit=$?\")"
+    ]
+  }
+}

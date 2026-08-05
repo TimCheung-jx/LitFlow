@@ -1,0 +1,27 @@
+{
+  "name": "litflow",
+  "private": true,
+  "version": "0.0.1",
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "test": "pnpm --filter @litflow/shared test",
+    "test:shared": "pnpm --filter @litflow/shared test",
+    "build:shared": "pnpm --filter @litflow/shared build",
+    "dev:web": "pnpm --filter @litflow/web dev",
+    "dev:api": "pnpm --filter @litflow/api dev"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@prisma/client": "^5.22.0",
+    "@types/node": "^26.0.1",
+    "prisma": "^5.15.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.4.0"
+  },
+  "prisma": {
+    "seed": "ts-node --project prisma/tsconfig.json prisma/seed.ts"
+  }
+}

@@ -1,0 +1,222 @@
+// LitFlow — Prisma Schema
+// 完整规格见 docs/LitFlow-技术架构与开发规格.md § 4.2
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// seed 命令：pnpm exec prisma db seed
+// （需 DATABASE_URL 已设置且 schema 已 migrate）
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ 法域 ============
+model Jurisdiction {
+  id           String                   @id @default(cuid())
+  code         String                   @unique // "nsw","ca","ny","sg","th","vn"
+  name         String
+  system       String
+  court        String
+  reliability  Reliability              @default(full)
+  note         String                   @db.Text
+  displayOrder Int                      @default(0)
+  flows        Flow[]
+  reckoning    ReckoningConfig?
+  sandbox      SandboxConfig?
+  assignments  JurisdictionAssignment[]
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+}
+
+enum Reliability {
+  full
+  caution
+}
+
+// ============ 流程 ============
+model Flow {
+  id             String       @id @default(cuid())
+  jurisdiction   Jurisdiction @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  jurisdictionId String
+  code           FlowCode
+  label          String
+  displayOrder   Int          @default(0)
+  nodes          Node[]
+
+  @@unique([jurisdictionId, code])
+}
+
+enum FlowCode {
+  litigation
+  service
+  discovery
+  interim
+}
+
+// ============ 节点 ============
+model Node {
+  id           String               @id @default(cuid())
+  flow         Flow                 @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  flowId       String
+  localKey     String // 原型节点id，如 "n1","ca_n3"
+  phase        String
+  title        String
+  subtitle     String?
+  subFlowCode  FlowCode?
+  displayOrder Int                  @default(0)
+  versions     NodeContentVersion[]
+
+  @@unique([flowId, localKey])
+}
+
+// ============ 节点内容版本 ============
+model NodeContentVersion {
+  id          String        @id @default(cuid())
+  node        Node          @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  nodeId      String
+  versionNo   Int
+  status      ContentStatus @default(draft)
+  panelContent Json
+  duration    Json?
+  authorId    String
+  author      User          @relation("authored", fields: [authorId], references: [id])
+  reviewerId  String?
+  reviewer    User?         @relation("reviewed", fields: [reviewerId], references: [id])
+  reviewNote  String?       @db.Text
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  deadlines   Deadline[]
+
+  @@unique([nodeId, versionNo])
+  @@index([nodeId, status])
+}
+
+enum ContentStatus {
+  draft
+  in_review
+  published
+  archived
+}
+
+// ============ 期限 ============
+model Deadline {
+  id           String             @id @default(cuid())
+  version      NodeContentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  versionId    String
+  role         DeadlineRole       @default(shared)
+  label        String
+  days         Int?
+  fromAnchor   DeadlineAnchor
+  basis        String
+  rule         String
+  displayOrder Int                @default(0)
+
+  @@index([versionId])
+}
+
+enum DeadlineRole {
+  shared
+  plaintiff
+  defendant
+}
+
+enum DeadlineAnchor {
+  filing
+  service
+  order
+}
+
+// ============ 算期配置 ============
+model ReckoningConfig {
+  id             String       @id @default(cuid())
+  jurisdiction   Jurisdiction @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  jurisdictionId String       @unique
+  shortMax       Int          @default(0)
+  ruleLabel      String
+  holidays       Holiday[]
+}
+
+model Holiday {
+  id       String          @id @default(cuid())
+  config   ReckoningConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+  configId String
+  date     DateTime        @db.Date
+  year     Int
+  label    String?
+
+  @@index([configId, year])
+}
+
+// ============ 沙盘配置 ============
+model SandboxConfig {
+  id             String          @id @default(cuid())
+  jurisdiction   Jurisdiction    @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  jurisdictionId String          @unique
+  basis          DeadlineAnchor  @default(service)
+  note           String          @db.Text
+  totalLo        Int
+  totalHi        Int
+  stages         SandboxStage[]
+}
+
+model SandboxStage {
+  id           String        @id @default(cuid())
+  sandbox      SandboxConfig @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+  sandboxId    String
+  nodeLocalKey String
+  label        String
+  fromMonth    Int
+  toMonth      Int
+  displayOrder Int           @default(0)
+}
+
+// ============ 用户与权限 ============
+model User {
+  id          String                   @id @default(cuid())
+  email       String                   @unique
+  name        String
+  externalId  String?                  @unique
+  role        UserRole
+  active      Boolean                  @default(true)
+  assignments JurisdictionAssignment[]
+  authored    NodeContentVersion[]     @relation("authored")
+  reviewed    NodeContentVersion[]     @relation("reviewed")
+  auditLogs   AuditLog[]
+  createdAt   DateTime                 @default(now())
+}
+
+enum UserRole {
+  hq_admin
+  hq_legal
+  firm_editor
+  viewer
+}
+
+model JurisdictionAssignment {
+  id             String       @id @default(cuid())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String
+  jurisdiction   Jurisdiction @relation(fields: [jurisdictionId], references: [id], onDelete: Cascade)
+  jurisdictionId String
+
+  @@unique([userId, jurisdictionId])
+}
+
+// ============ 审计日志 ============
+model AuditLog {
+  id         String   @id @default(cuid())
+  user       User?    @relation(fields: [userId], references: [id])
+  userId     String?
+  action     String
+  entityType String
+  entityId   String
+  diff       Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
