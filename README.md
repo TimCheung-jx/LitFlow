@@ -1,5 +1,8 @@
 # LitFlow — 跨国诉讼程序核查工作台
 
+[![License: MIT + NO CLAUDE](https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE-red.svg)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+
 **Cross-border Litigation Procedure Review Workbench**
 
 LitFlow 是面向跨国公司总部法务的诉讼程序核查工具：选择一个法域，查看该地的诉讼流程图；点击任一节点，即可看到该步骤的法律文件、期限、风险点、完成标准、异常信号、回问清单、法条出处与总部决策事项，用于对照外国律师的报告，快速识别遗漏与拖延。
